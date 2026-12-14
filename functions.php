@@ -547,18 +547,28 @@ function ag_is_current_nav_link($archive, $url)
 
 function ag_document_title($archive)
 {
-    if ($archive->is('index')) {
-        $heroTitle = trim((string) ag_option('heroTitle', $archive->options->description));
-        $siteTitle = trim((string) $archive->options->title);
-        if ($heroTitle === '' || $heroTitle === $siteTitle) {
-            return $siteTitle !== '' ? $siteTitle : $heroTitle;
-        }
-        return ag_join_title_parts([$siteTitle, $heroTitle]);
-    }
-    return ag_join_title_parts([
-        trim((string) $archive->title),
-        trim((string) $archive->options->title),
-    ]);
+       if ($archive->is('index')) {
+           $heroTitle = trim((string) ag_option('heroTitle', $archive->options->description));
+           $siteTitle = trim((string) $archive->options->title);
+           if ($heroTitle === '' || $heroTitle === $siteTitle) {
+               return $siteTitle !== '' ? $siteTitle : $heroTitle;
+           }
+           return ag_join_title_parts([$siteTitle, $heroTitle]);
+       }
+
+       /*
+        * 归档页（分类/标签/作者/日期/搜索/404）没有“当前内容行”，
+        * $archive->title 是 Contents 的文章标题，空归档时是 null，
+        * 在 PHP 8 下会触发 TypeError: ___title(): Return value must be of type string。
+        * 归档名称必须用 Archive::getArchiveTitle()（分类名/标签名/关键词等）。
+        * 单篇文章页的 archiveTitle 本身就等于文章标题（Archive::singleHandle 里设置），所以不会回退。
+        */
+       $archiveTitle = trim((string) $archive->getArchiveTitle());
+
+       return ag_join_title_parts([
+           $archiveTitle,
+           trim((string) $archive->options->title),
+       ]);
 }
 
 function ag_join_title_parts($parts, $separator = ' - ')
